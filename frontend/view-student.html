@@ -1,0 +1,506 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Management – View Students</title>
+
+    <!-- Bootstrap CDN -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+<div class="card p-3 mb-3 shadow-sm">
+    
+    <link rel="stylesheet"
+href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+
+    <div class="row">
+
+       <div class="container mt-4">
+
+    <div class="d-flex justify-content-end mb-3">
+
+        <button class="btn btn-dark"
+                onclick="window.location.href='dashboard.html'">
+
+            ⬅ Back to Dashboard
+        </button>
+
+    </div>
+    
+    
+    <body class="bg-light">
+
+     <div class="container mt-4">
+    
+    <div class="d-flex align-items-center mb-3">
+
+    <h2 class="fw-bold mb-0">
+
+        <i class="bi bi-people-fill me-2"></i>
+
+        All Students Detail
+
+    </h2>
+
+</div>
+
+
+        <!-- Search -->
+        <div class="col-md-4 mb-2">
+            <input type="text" id="searchInput" class="form-control" placeholder="Search by name...">
+        </div>
+
+        <!-- Course Filter -->
+        <div class="col-md-4 mb-2">
+            <select id="courseFilter" class="form-select">
+                <option value="">Filter by Course</option>
+                <option value="BCA">BCA</option>
+                <option value="B.Tech IT">B.Tech IT</option>
+               <option value="B.Tech CS">B.Tech CS</option>
+              <option value="B.Tech ME">B.Tech ME</option>
+              <option value="B.Tech Civil">B.Tech Civil</option>
+                <option value="MBA">MBA</option>
+                <option value="MCA">MCA</option>
+               <option value="BBA">BBA</option>
+               <option value="B PHARMA">B PHARMA</option>
+              <option value="M PHARMA">M PHARMA</option>
+            </select>
+        </div>
+
+        <!-- Department Filter -->
+        <div class="col-md-4 mb-2">
+            <select id="departmentFilter" class="form-select">
+                <option value="">Filter by Department</option>
+                <option value="B.TECH">B.TECH</option>
+                <option value="IT">IT</option>
+               <option value="Pharmacy">Pharmacy</option>
+                <option value="Management">Management</option>
+            </select>
+        </div>
+
+        <!-- Sorting -->
+    <div class="col-md-3 mt-3">
+    <select id="sortSelect" class="form-select mb-3" onchange="changeSort()">
+    <option value="id">ID</option>
+    <option value="firstName">Name</option>
+    <option value="rollNumber">Roll No</option>
+    <option value="course">Course</option>
+    <option value="city">City</option>
+     </select>
+    </div>
+    
+    <div class="col-md-3 mt-3">
+    <select id="dirSelect" class="form-select mb-3" onchange="changeSort()">
+    <option value="asc">Ascending</option>
+    <option value="desc">Descending</option>
+    </select>
+    </div>
+
+</div>
+</div>
+
+    <style>
+        body {
+            background: #f4f6f9;
+        }
+
+        .table-container {
+            max-height: 450px;
+            overflow-y: auto;
+            border: 1px solid #ddd;
+            background: white;
+            border-radius: 8px;
+        }
+
+        .table-container thead th {
+            position: sticky;
+            top: 0;
+          
+            z-index: 10;
+        }
+
+        .table-hover tbody tr:hover {
+            background-color: #f1f1f1;
+            cursor: pointer;
+        }
+    </style>
+</head>
+
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+
+    <h4 class="mb-0">REPORT VIEW </h4>
+
+    <div>
+        <button class="btn btn-danger me-2" onclick="downloadPDF()">
+            📄 PDF
+        </button>
+
+        <button class="btn btn-success me-2" onclick="downloadExcel()">
+            📊 Excel
+        </button>
+
+        <button class="btn btn-primary" onclick="downloadCSV()">
+            📁 CSV
+        </button>
+    </div>
+
+</div>
+
+    <!-- TABLE SCROLL AREA -->
+    <div class="table-container">
+        <table class="table table-striped table-hover" id="studentsTable">
+            <thead class="table-dark">
+            <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Phone</th>
+                 <th>Department</th>
+                <th>Course</th>
+                <th>Batch</th>
+                <th>City</th>
+                <th style="width: 120px;">Actions</th>
+            </tr>
+            </thead>
+
+            <tbody id="studentBody">
+            <!-- Dynamic rows from JS -->
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="d-flex justify-content-between mt-3">
+    <button class="btn btn-secondary" onclick="prevPage()">Previous</button>
+    <button class="btn btn-secondary" onclick="nextPage()">Next</button>
+</div>
+
+
+<!-- VIEW DETAILS MODAL -->
+<div class="modal fade" id="viewModal" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+
+      <div class="modal-header bg-dark text-white">
+
+    <h5 class="modal-title fw-bold d-flex align-items-center">
+
+        <span style="font-size:24px; margin-right:10px;">
+            👨‍🎓
+        </span>
+
+        Student view Details
+
+    </h5>
+
+    <button type="button"
+            class="btn-close btn-close-white"
+            data-bs-dismiss="modal">
+    </button>
+
+</div>
+ 
+       <div class="text-center mb-3">
+    <img id="studentPhoto"
+         src=""
+         style="width:120px;height:120px;border-radius:50%;object-fit:cover;">
+</div>
+
+      <div class="modal-body">
+
+        <div class="text-end mb-3">
+        <button onclick="printSingle()" class="btn btn-primary">🖨 Print</button>
+
+        <button onclick="downloadSinglePDF(currentStudentId)" class="btn btn-success">
+            📄 Full PDF
+        </button>
+
+        <button onclick="downloadIDCard(currentStudentId)" class="btn btn-danger">
+            🪪 ID Card
+        </button>
+    </div>
+        <div class="row" id="detailsData">
+            <!-- Full details will load here -->
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="api.js"></script>
+
+<script>
+
+let currentStudentId = null;
+
+let currentPage = 0;
+let pageSize = 5;
+let sortBy = "id";
+let sortDir = "asc";
+
+function loadStudents() {
+
+    apiFetch(`/students?page=${currentPage}&size=${pageSize}&sortBy=${sortBy}&sortDir=${sortDir}`)
+
+    .then(res => res.json())
+
+    .then(data => {
+
+ 
+       console.log("API Response →", data);
+        let pageData = data?.data;
+        let list = pageData?.content || data?.data || data;
+
+        if (!Array.isArray(list)) {
+            console.error("Invalid student list format:", list);
+            return;
+        }
+    
+           let html = "";
+
+            list.forEach(std => {
+                html += `
+                    <tr>
+                        <td>${std.id}</td>
+                        <td  class = "name">${std.firstName} ${std.lastName}</td>
+                        <td>${std.email}</td>
+                        <td>${std.phoneNumber}</td>
+                        <td class = "department">${std.department}</td>
+                        <td>${std.batch}</td>
+                       <td class = "course">${std.course}</td>
+                        <td>${std.city}</td>
+
+                        <td>
+                            <button class="btn btn-info btn-sm" onclick="viewDetails(${std.id})">View</button>
+                            <button class="btn btn-danger btn-sm" onclick="deleteStudent(${std.id})">Delete</button>
+                            <button class="btn btn-warning btn-sm" onclick="openUpdatePage(${std.id})">Edit</button>
+                        </td>
+                    </tr>
+                `;
+            });
+
+            // FIXED: wrong ID replace studentTable -> studentBody
+            document.getElementById("studentBody").innerHTML = html;
+
+             //updatePaginationButtons(pageData);//
+             if (pageData) {
+
+             document.querySelector("button[onclick='prevPage()']").disabled = pageData.first;
+             document.querySelector("button[onclick='nextPage()']").disabled = pageData.last;
+             }
+
+        })
+        .catch(err => console.log(err));
+    }
+
+    
+/* =============================
+          PAGINATION
+============================= */
+function prevPage() {
+    if (currentPage > 0) {
+        currentPage--;
+        loadStudents();
+    }
+}
+
+function nextPage() {
+    currentPage++;
+    loadStudents();
+}
+
+//function updatePaginationButtons(pageData) {
+    //document.querySelector("button[onclick='prevPage()']").disabled = pageData.first;
+    //document.querySelector("button[onclick='nextPage()']").disabled = pageData.last;
+//}
+
+/* =============================
+             SORTING
+============================= */
+function changeSort() {
+    sortBy = document.getElementById("sortSelect").value;
+    sortDir = document.getElementById("dirSelect").value;
+
+    currentPage = 0;
+    loadStudents();
+}
+window.onload = loadStudents;
+
+// VIEW DETAILS FUNCTION
+function viewDetails(id) {
+
+currentStudentId = id;
+
+    apiFetch(`/students/${id}`)
+        .then(res => res.json())
+        .then(result => {
+
+            let s = result.data;
+            // ⭐ DEBUG LINE
+            console.log("Photo Path → ", s.photo);
+
+            // ⭐ PHOTO SET
+            document.getElementById("studentPhoto").src =
+    s.photo 
+        ? `http://localhost:9090/student_photos/${s.photo}`
+        : "https://via.placeholder.com/120";
+
+            let html = `
+                <div class="col-md-6"><b>Full Name:</b> ${s.firstName} ${s.lastName}</div>
+                <div class="col-md-6"><b>Gender:</b> ${s.gender}</div>
+
+                <div class="col-md-6"><b>Date of Birth:</b> ${s.dateOfBirth}</div>
+                <div class="col-md-6"><b>Email:</b> ${s.email}</div>
+
+                <div class="col-md-6"><b>Phone:</b> ${s.phoneNumber}</div>
+                <div class="col-md-6"><b>Address:</b> ${s.address}</div>
+
+                <div class="col-md-6"><b>City:</b> ${s.city}</div>
+                <div class="col-md-6"><b>State:</b> ${s.state}</div>
+
+                <div class="col-md-6"><b>Country:</b> ${s.country}</div>
+                <div class="col-md-6"><b>Roll No:</b> ${s.rollNumber}</div>
+                <div class="col-md-6"><b>Department:</b> ${s.department}</div>
+                <div class="col-md-6"><b>Course:</b> ${s.course}</div>
+                <div class="col-md-6"><b>Semester:</b> ${s.semester}</div>
+
+                <div class="col-md-6"><b>Year:</b> ${s.year}</div>
+                <div class="col-md-6"><b>Batch:</b> ${s.batch}</div>
+            `;
+
+            document.getElementById("detailsData").innerHTML = html;
+
+            new bootstrap.Modal(document.getElementById("viewModal")).show();
+        });
+       
+}
+
+function applyFilters() {
+    let searchText = document.getElementById("searchInput").value.toLowerCase();
+    let courseValue = document.getElementById("courseFilter").value.toLowerCase();
+    let deptValue = document.getElementById("departmentFilter").value.toLowerCase();
+
+    let rows = document.querySelectorAll("#studentBody tr");
+
+    rows.forEach(row => {
+        let name = row.querySelector(".name").innerText.toLowerCase();
+        let course = row.querySelector(".course").innerText.toLowerCase();
+        let dept = row.querySelector(".department").innerText.toLowerCase();
+
+        let matchSearch = name.includes(searchText);
+        let matchCourse = courseValue === "" || course === courseValue;
+        let matchDept = deptValue === "" || dept === deptValue;
+
+        if (matchSearch && matchCourse && matchDept) {
+            row.style.display = "";
+        } else {
+            row.style.display = "none";
+        }
+    });
+}
+
+// Apply filters live
+document.getElementById("searchInput").addEventListener("keyup", applyFilters);
+document.getElementById("courseFilter").addEventListener("change", applyFilters);
+document.getElementById("departmentFilter").addEventListener("change", applyFilters);
+
+
+
+// DELETE STUDENT
+function deleteStudent(id) {
+
+    if (!confirm("Are you sure you want to delete?")) return;
+
+    apiFetch(`/students/${id}`, { method: "DELETE" })
+        .then(res => res.json())
+        .then(() => {
+            alert("Deleted Successfully");
+            loadStudents();
+        });
+
+}
+
+function openUpdatePage(id) {
+    window.location.href  =  `update-student.html?id=${id}`;
+}
+//const BASE_URL = "http://localhost:9090/students";
+
+// ✅ Loading functions
+function showLoading() {
+    document.body.style.cursor = "wait";
+}
+
+function hideLoading() {
+    document.body.style.cursor = "default";
+}
+
+function downloadPDF() {
+    apiFetch("/students/export/pdf")
+        .then(res => res.blob())
+        .then(blob => {
+            let url = window.URL.createObjectURL(blob);
+            let a = document.createElement("a");
+            a.href = url;
+            a.download = "students.pdf";
+            a.click();
+        });
+}
+
+function downloadExcel() {
+    apiFetch("/students/export/excel")
+        .then(res => res.blob())
+        .then(blob => {
+            let url = window.URL.createObjectURL(blob);
+            let a = document.createElement("a");
+            a.href = url;
+            a.download = "students.xlsx";
+            a.click();
+        });
+}
+
+function downloadCSV() {
+    apiFetch("/students/export/csv")
+        .then(res => res.blob())
+        .then(blob => {
+            let url = window.URL.createObjectURL(blob);
+            let a = document.createElement("a");
+            a.href = url;
+            a.download = "students.csv";
+            a.click();
+        });
+}
+function printSingle() {
+    window.print();
+}
+
+function downloadSinglePDF(id) {
+    apiFetch(`/students/export/pdf/${id}`)
+        .then(res => res.blob())
+        .then(blob => {
+            let url = window.URL.createObjectURL(blob);
+            let a = document.createElement("a");
+            a.href = url;
+            a.download = "student.pdf";
+            a.click();
+        });
+}
+
+function downloadIDCard(id) {
+    apiFetch(`/students/export/idcard/${id}`)
+        .then(res => res.blob())
+        .then(blob => {
+            let url = window.URL.createObjectURL(blob);
+            let a = document.createElement("a");
+            a.href = url;
+            a.download = "idcard.pdf";
+            a.click();
+        });
+}
+</script>
+
+</body>
+</html>

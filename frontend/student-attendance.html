@@ -1,0 +1,583 @@
+﻿<!DOCTYPE html>
+<html>
+
+<head>
+
+    <title>Attendance Management</title>
+
+    <!-- Bootstrap -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"
+          rel="stylesheet">
+
+    <!-- Chart JS -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- 🔥 CALENDAR CSS -->
+    <style>
+
+        body {
+            background: #f5f7fb;
+        }
+
+        .day {
+            width: 60px;
+            height: 60px;
+            margin: 5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.3s;
+        }
+
+        .day:hover {
+            transform: scale(1.05);
+        }
+
+        .present {
+            background: #28a745;
+            color: white;
+        }
+
+        .absent {
+            background: #dc3545;
+            color: white;
+        }
+
+        .holiday {
+            background: #ffc107;
+            color: black;
+        }
+
+        .empty {
+            background: #e9ecef;
+        }
+
+        .card {
+            border: none;
+            border-radius: 15px;
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+<div class="container mt-4">
+
+    <!-- 🔥 HEADER -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+
+        <h2>📅 Attendance Management</h2>
+
+        <a href="dashboard.html" class="btn btn-dark">
+            ⬅ Back to Dashboard
+        </a>
+
+    </div>
+<div class="text-end mb-3">
+
+    <button class="btn btn-dark"
+            onclick="downloadAttendancePDF()">
+
+        📄 Download Attendance PDF
+    </button>
+
+    <!-- 🔍 Search Student -->
+<input type="text"
+       id="searchStudent"
+       class="form-control mb-3"
+       placeholder="Search by Roll No or Name"
+       onkeyup="searchStudent()">
+
+       <div class="card p-3 shadow mb-3">
+
+    <h5>👨‍🎓 Student Details</h5>
+
+    <p><b>Name:</b>
+        <span id="studentName"></span>
+    </p>
+
+    <p><b>Roll No:</b>
+        <span id="studentRoll"></span>
+    </p>
+
+    <p><b>Course:</b>
+        <span id="studentCourse"></span>
+    </p>
+
+</div>
+</div>
+    <select id="studentId"
+        onchange="loadStudentDetails();
+                  loadAttendance();
+                  loadCalendar()"
+        class="form-select mb-3">
+
+    <option value="">Select Student</option>
+
+</select>
+
+    <!-- 📅 DATE -->
+    <input type="date"
+           id="date"
+           class="form-control mb-3">
+
+    <!-- 📌 STATUS -->
+    <select id="status"
+            class="form-select mb-3">
+
+        <option value="PRESENT">✅ Present</option>
+        <option value="ABSENT">❌ Absent</option>
+        <option value="HOLIDAY">🎉 Holiday</option>
+
+    </select>
+
+    <!-- ✅ SAVE -->
+    <button class="btn btn-primary w-100 mb-3"
+            onclick="markAttendance()">
+
+        Save Attendance
+
+    </button>
+
+    <!-- 🔥 BULK ACTIONS -->
+    <div class="d-flex gap-2 mb-4">
+
+        <button class="btn btn-success flex-fill"
+                onclick="markAllPresent()">
+
+            All Present
+        </button>
+
+        <button class="btn btn-danger flex-fill"
+                onclick="markAllAbsent()">
+
+            All Absent
+        </button>
+
+        <button class="btn btn-secondary flex-fill"
+                onclick="markHoliday()">
+
+            Holiday
+        </button>
+
+    </div>
+
+    <!-- 📅 CALENDAR -->
+    <div class="card shadow p-4 mb-4">
+
+        <h4 class="mb-3">
+            📅 Monthly Attendance Calendar
+        </h4>
+
+        <div id="calendar"
+             class="d-flex flex-wrap">
+        </div>
+
+    </div>
+
+    <!-- 📊 GRAPH -->
+    <div class="card shadow p-4 mb-4">
+
+    <h4 class="mb-3">
+        📊 Attendance Graph
+    </h4>
+
+    <div class="d-flex justify-content-center">
+
+        <div style="width:350px; height:350px;">
+
+            <canvas id="chart"></canvas>
+
+        </div>
+
+    </div>
+
+</div>
+
+    <!-- 📄 REPORT -->
+    <div class="card shadow p-4">
+
+        <h4 class="mb-4">
+            📄 Monthly Report
+        </h4>
+
+        <div class="row text-center">
+
+            <div class="col-md-3">
+                <div class="bg-success text-white p-3 rounded">
+                    <h5>Present</h5>
+                    <h3 id="present">0</h3>
+                </div>
+            </div>
+
+            <div class="col-md-3">
+                <div class="bg-danger text-white p-3 rounded">
+                    <h5>Absent</h5>
+                    <h3 id="absent">0</h3>
+                </div>
+            </div>
+
+            <div class="col-md-3">
+                <div class="bg-warning p-3 rounded">
+                    <h5>Holiday</h5>
+                    <h3 id="holiday">0</h3>
+                </div>
+            </div>
+
+            <div class="col-md-3">
+                <div class="bg-dark text-white p-3 rounded">
+                    <h5>Attendance %</h5>
+                    <h3 id="percent">0%</h3>
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<!-- 🔥 JAVASCRIPT -->
+<script>
+
+let chartInstance = null;
+
+// 🔥 LOAD STUDENTS
+function loadStudents() {
+
+    fetch("http://localhost:9090/students?page=0&size=100")
+    .then(res => res.json())
+    .then(result => {
+
+        let list = result.data.content;
+
+        let dropdown =
+            document.getElementById("studentId");
+
+        dropdown.innerHTML =
+            `<option value="">Select Student</option>`;
+
+        list.forEach(s => {
+
+            dropdown.innerHTML += `
+                <option value="${s.id}">
+                    ${s.firstName} ${s.lastName}
+                </option>
+            `;
+        });
+    });
+}
+window.onload = function () {
+
+    loadStudents();
+};
+// 🔥 SAVE ATTENDANCE
+function markAttendance() {
+
+    let data = {
+
+        studentId:
+            document.getElementById("studentId").value,
+
+        date:
+            document.getElementById("date").value,
+
+        status:
+            document.getElementById("status").value
+    };
+
+    fetch("http://localhost:9090/attendance/mark", {
+
+        method: "POST",
+
+        headers: {
+            "Content-Type": "application/json"
+        },
+
+        body: JSON.stringify(data)
+
+    })
+    .then(() => {
+
+        alert("Attendance Saved");
+
+        loadAttendance();
+        loadCalendar();
+    });
+}
+
+// 🔥 LOAD REPORT
+function loadAttendance() {
+
+    let id =
+        document.getElementById("studentId").value;
+
+    if (!id) return;
+
+    fetch(`http://localhost:9090/attendance/${id}?month=5&year=2026`)
+    .then(res => res.json())
+    .then(list => {
+
+        let present = 0;
+        let absent = 0;
+        let holiday = 0;
+
+        list.forEach(a => {
+
+            if (a.status === "PRESENT")
+                present++;
+
+            else if (a.status === "ABSENT")
+                absent++;
+
+            else
+                holiday++;
+        });
+
+        let total = present + absent;
+
+        let percent = 0;
+
+        if (total > 0) {
+            percent =
+                ((present / total) * 100).toFixed(2);
+        }
+
+        document.getElementById("present")
+            .innerText = present;
+
+        document.getElementById("absent")
+            .innerText = absent;
+
+        document.getElementById("holiday")
+            .innerText = holiday;
+
+        document.getElementById("percent")
+            .innerText = percent + "%";
+
+        drawChart(present, absent, holiday);
+    });
+}
+
+// 🔥 GRAPH
+function drawChart(p, a, h) {
+
+    new Chart(document.getElementById("chart"), {
+
+        type: 'doughnut',
+
+        data: {
+            labels: ['Present', 'Absent', 'Holiday'],
+            datasets: [{
+                data: [p, a, h]
+            }]
+        },
+
+        options: {
+            responsive: true,
+            maintainAspectRatio: false
+        }
+    });
+}
+// 🔥 CALENDAR
+function loadCalendar() {
+
+    let id =
+        document.getElementById("studentId").value;
+
+    if (!id) return;
+
+    fetch(`http://localhost:9090/attendance/${id}?month=5&year=2026`)
+    .then(res => res.json())
+    .then(list => {
+
+        let map = {};
+
+        list.forEach(a => {
+            map[a.date] = a.status;
+        });
+
+        let html = "";
+
+        for (let i = 1; i <= 31; i++) {
+
+            let date =
+                `2026-05-${i.toString().padStart(2,'0')}`;
+
+            let status = map[date];
+
+            let cls = "empty";
+
+let d = new Date(date);
+
+if (d.getDay() === 0) {
+    cls = "holiday";
+}
+
+if (status === "PRESENT") cls = "present";
+
+if (status === "ABSENT") cls = "absent";
+
+if (status === "HOLIDAY") cls = "holiday";
+            html += `
+                <div class="day ${cls}"
+                     onclick="markDay('${date}')">
+
+                    ${i}
+
+                </div>
+            `;
+        }
+
+        document.getElementById("calendar")
+            .innerHTML = html;
+    });
+}
+function downloadAttendancePDF() {
+
+    let id =
+      document.getElementById("studentId").value;
+
+    if (!id) {
+        alert("Select Student");
+        return;
+    }
+
+    window.open(
+      `http://localhost:9090/attendance/report/pdf/${id}?month=5&year=2026`
+    );
+}
+
+// 🔥 CLICK DAY
+function markDay(date) {
+
+    let status =
+        prompt("Enter PRESENT / ABSENT / HOLIDAY");
+
+    if (!status) return;
+
+    let data = {
+
+        studentId:
+            document.getElementById("studentId").value,
+
+        date: date,
+
+        status: status
+    };
+
+    fetch("/attendance/mark", {
+
+        method: "POST",
+
+        headers: {
+            "Content-Type":"application/json"
+        },
+
+        body: JSON.stringify(data)
+
+    })
+    .then(() => {
+
+        loadAttendance();
+        loadCalendar();
+    });
+}
+
+function loadStudentDetails() {
+
+    let id =
+        document.getElementById("studentId").value;
+
+    fetch(`http://localhost:9090/students/${id}`)
+
+    .then(res => res.json())
+
+    .then(result => {
+
+        let student = result.data;
+
+        document.getElementById("studentName")
+            .innerText =
+            student.firstName + " " +
+            student.lastName;
+
+        document.getElementById("studentRoll")
+            .innerText =
+            student.rollNumber;
+
+        document.getElementById("studentCourse")
+            .innerText =
+            student.course;
+    });
+}
+
+// 🔥 BULK PRESENT
+function markAllPresent() {
+
+    document.getElementById("status").value =
+        "PRESENT";
+
+    markAttendance();
+}
+
+// 🔥 BULK ABSENT
+function markAllAbsent() {
+
+    document.getElementById("status").value =
+        "ABSENT";
+
+    markAttendance();
+}
+function searchStudent() {
+
+    let keyword =
+        document.getElementById("searchStudent")
+        .value
+        .toLowerCase();
+
+    let select =
+        document.getElementById("studentId");
+
+    for (let i = 0; i < select.options.length; i++) {
+
+        let text =
+            select.options[i].text.toLowerCase();
+
+        if (text.includes(keyword)) {
+
+            select.selectedIndex = i;
+
+            loadStudentDetails();
+            loadAttendance();
+            loadCalendar();
+
+            break;
+        }
+    }
+}
+
+// 🔥 HOLIDAY
+function markHoliday() {
+
+    document.getElementById("status").value =
+        "HOLIDAY";
+
+    markAttendance();
+}
+
+// 🔥 ON LOAD
+window.onload = function() {
+
+    loadStudents();
+};
+
+</script>
+
+</body>
+</html>

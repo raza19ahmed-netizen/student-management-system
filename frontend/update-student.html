@@ -1,0 +1,308 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Update Student</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+
+   <div class="container mt-4">
+    <div class="d-flex justify-content-end mb-3">
+
+        <button class="btn btn-dark"
+                onclick="window.location.href='dashboard.html'">
+
+            ⬅ Back to Dashboard
+        </button>
+
+    </div>
+
+<body class="bg-light">
+
+<div class="container mt-4">
+    <div class="card shadow p-4">
+        <h2 class="text-center mb-4">Update Student</h2>
+
+        <form id="updateForm" onsubmit="updateStudent(event)">
+
+            <input type="hidden" id="id">
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label>First Name</label>
+                    <input type="text" id="firstName" class="form-control">
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <label>Last Name</label>
+                    <input type="text" id="lastName" class="form-control">
+                </div>
+
+                 <div class="col-md-6 mb-3">
+                    <label>Gender</label>
+                    <select id="gender" class="form-control">
+                        <option value="">Select</option>
+                        <option>Male</option>
+                        <option>Female</option>
+                        <option>Other</option>
+                    </select>
+                </div>
+
+
+                <div class="col-md-6 mb-3">
+                    <label>Date of Birth</label>
+                    <input type="date" id="dateOfBirth" class="form-control">
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <label>Email</label>
+                    <input type="email" id="email" class="form-control" placeholder="Enter Email" onblur="checkEmail()" required>
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <label>Phone Number</label>
+                    <input type="text" id="phoneNumber" class="form-control">
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <label>Address</label>
+                    <input type="text" id="address" class="form-control">
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <label>City</label>
+                    <input type="text" id="city" class="form-control">
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <label>State</label>
+                    <input type="text" id="state" class="form-control">
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <label>Country</label>
+                    <input type="text" id="country" class="form-control">
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <label>Roll Number</label>
+                         <input type="text" id="rollNumber" class="form-control" placeholder="Enter Roll Number" onblur="checkRoll()" required>
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <label>Department</label>
+                    <input type="text" id="department" class="form-control">
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <label>Course</label>
+                    <input type="text" id="course" class="form-control">
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <label>Semester</label>
+                    <input type="text" id="semester" class="form-control">
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <label>Year</label>
+                    <input type="text" id="year" class="form-control">
+                </div>
+                
+                <div class="col-md-6 mb-3">
+   
+                    <label>Batch (Passing Year)</label>
+    <input type="number" id="batch" class="form-control" placeholder="e.g. 2025">
+</div>
+             
+                <div class="mb-3">
+              <label>Upload Photo</label>
+              <input type="file" id="photo" class="form-control" accept="image/*" onchange="previewImage(event)">
+              </div>
+
+              <img id="preview" style="width: 120px; height: 120px; border-radius: 50%; display: none;"/>
+              </div>
+
+            <button id="updateBtn" type="submit" class="btn btn-success w-100 mt-3">Update Student</button>
+
+        </form>
+    </div>
+</div>
+
+<script src="api.js"></script>
+<script>
+// STEP 1: Read URL parameter (ID)
+//const urlParams = new URLSearchParams(window.location.search);
+//const studentId = urlParams.get("id");
+let studentId = new URLSearchParams(window.location.search).get("id");
+console.log("Editing Student ID:", studentId);
+
+// STEP 2: Load student data in form
+function loadStudent() {
+   apiFetch(`/students/${studentId}`)
+        .then(res => res.json())
+        .then(result => {
+            let s = result.data;
+
+            document.getElementById("id").value = s.id;
+            document.getElementById("firstName").value = s.firstName;
+            document.getElementById("lastName").value = s.lastName;
+            document.getElementById("gender").value = s.gender;
+            document.getElementById("dateOfBirth").value = s.dateOfBirth;
+            document.getElementById("email").value = s.email;
+            document.getElementById("phoneNumber").value = s.phoneNumber;
+            document.getElementById("address").value = s.address;
+            document.getElementById("city").value = s.city;
+            document.getElementById("state").value = s.state;
+            document.getElementById("country").value = s.country;
+            document.getElementById("rollNumber").value = s.rollNumber;
+            document.getElementById("department").value = s.department;
+            document.getElementById("course").value = s.course;
+            document.getElementById("semester").value = s.semester;
+            document.getElementById("year").value = s.year;
+            document.getElementById("batch").value = s.batch; 
+
+            if (s.photo){
+                document.getElementById("preview").src = "http://localhost:9090/student_photos/" + s.photo;
+                document.getElementById("preview").style.display = "block";
+            }
+        });
+}
+
+
+// STEP 3: Submit updated data
+function updateStudent(event) {
+    event.preventDefault();
+    document.getElementById("updateBtn").disabled = true;
+
+    document.getElementById("updateBtn").innerText = "Updating...";
+
+    const data = {
+        id: document.getElementById("id").value,
+        firstName: document.getElementById("firstName").value,
+        lastName: document.getElementById("lastName").value,
+        gender: document.getElementById("gender").value,
+        dateOfBirth: document.getElementById("dateOfBirth").value,
+        email: document.getElementById("email").value,
+        phoneNumber: document.getElementById("phoneNumber").value,
+        address: document.getElementById("address").value,
+        city: document.getElementById("city").value,
+        state: document.getElementById("state").value,
+        country: document.getElementById("country").value,
+        rollNumber: document.getElementById("rollNumber").value,
+        department: document.getElementById("department").value,
+        course: document.getElementById("course").value,
+        semester: document.getElementById("semester").value,
+        year: document.getElementById("year").value,
+        batch: document.getElementById("batch").value
+    };
+
+    apiFetch(`/students/${studentId}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data)
+})
+    .then(async res => {
+
+        // ❗ Duplicate Email or Roll Number detection
+        if (!res.ok) {
+            const errorData = await res.json();
+            throw new Error(errorData.message || "Duplicate Entry Found");
+        }
+
+        return res.json();
+})
+.then(result => {
+    
+  return uploadPhoto(studentId);
+   // 🔥 WAIT FOR PHOTO
+
+})
+
+.then(() => {
+
+    alert("Student Updated Successfully!");
+ 
+   window.location.href = "/view-student.html";
+
+})
+.catch((err) => {
+ 
+ console.error("Update Error:", err);
+
+alert(err.message);
+
+})  // 🔥 Duplicate Email/Roll error yaha show hoga
+
+.finally(() => {
+
+document.getElementById("updateBtn").disabled = false;
+ 
+document.getElementById("updateBtn").innerText = "Update Student";
+});
+}
+
+function checkEmail() {
+    let email = document.getElementById("email").value;
+   if (email.trim() === "") return;
+
+apiFetch(`/students/check-email?email=${email}&id=${studentId}`)
+        .then(res => res.json())
+        .then(data => {
+            if (data.exists === true) {
+            alert("❌ Email already exists!");
+                document.getElementById("email").value = "";
+            }
+        
+        })
+    .catch(err => console.error("Email check error:", err));
+    }
+
+function checkRoll() {
+    let roll = document.getElementById("rollNumber").value;
+    if (email.trim() === "") return;
+
+    apiFetch(`/students/check-roll?roll=${roll}&id=${studentId}`)
+        .then(res => res.json())
+        .then(data => {
+            if (data.exists === true) {
+            alert("❌ Roll Number already exists!");
+                document.getElementById("rollNumber").value = "";
+            }
+         
+        })
+        .catch(err => console.error("Roll check error:", err));
+    }
+
+
+
+  function previewImage(event)
+ {
+    let img = document.getElementById("preview");
+    img.src = URL.createObjectURL(event.target.files[0]);
+    img.style.display = "block";
+}
+
+function uploadPhoto(id) {
+    let file = document.getElementById("photo").files[0];
+
+    if (!file) return Promise.resolve(); // 🔥 important fix
+
+    let formData = new FormData();
+    formData.append("file", file);
+
+    return apiFetch(`/students/${id}/upload-photo`, {
+        method: "POST",
+        body: formData
+    })
+    .then(res => res.json())
+    .then(() => console.log("Photo updated"))
+    .catch(err => console.error(err));
+}
+window.onload = loadStudent;
+</script>
+
+</body>
+</html>
