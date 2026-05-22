@@ -1,4 +1,4 @@
-﻿src/main/resources/application.properties
+﻿backend/student-management/src/main/resources/application.properties
 target/
 .idea/
 *.class
